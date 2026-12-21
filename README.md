@@ -4,6 +4,7 @@
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 ![Windows](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![.NET 8](https://img.shields.io/badge/.NET-8-512BD4)
+[![Release](https://img.shields.io/github/v/release/excanear/nickfinder)](https://github.com/excanear/nickfinder/releases/latest)
 
 Ferramenta de OSINT para Windows, com cadeia de custódia. Parte de um username e vai até as contas, as identidades, os pivôs (e-mail e domínio) e um relatório com evidências.
 
@@ -22,7 +23,9 @@ Também tem o módulo original, um buscador de nicks livres de Minecraft com var
 
 ## Usar
 
-Gere o executável com `dotnet publish src/NickFinder.App -c Release -o dist` e rode `dist\NickFinder.exe`. É um arquivo único e não precisa do .NET instalado.
+Baixe o `NickFinder-1.3.0-win-x64.zip` na [página de releases](https://github.com/excanear/nickfinder/releases/latest), extraia e rode `NickFinder.exe`. É um arquivo único e não precisa do .NET instalado. O `SHA256SUMS.txt` do release permite conferir o download.
+
+Para compilar você mesmo: `dotnet publish src/NickFinder.App -c Release -o dist`.
 
 Em cada módulo:
 
