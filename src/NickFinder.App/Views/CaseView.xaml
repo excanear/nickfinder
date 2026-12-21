@@ -1,0 +1,696 @@
+<UserControl x:Class="NickFinder.App.Views.CaseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:NickFinder.App.ViewModels"
+             xmlns:views="clr-namespace:NickFinder.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CaseViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="MetricLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Ink2}" />
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+        <Style x:Key="ColumnHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Ink3}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="RowActions" TargetType="StackPanel">
+            <Setter Property="Opacity" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="MemberRow">
+            <Border Padding="10,8" CornerRadius="6" Background="Transparent" Cursor="Hand" x:Name="Bg">
+                <Border.InputBindings>
+                    <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding ProfileUrl}"
+                                  Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Border.InputBindings>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="32" Height="32" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <Ellipse Fill="{StaticResource Subtle}" Stroke="{StaticResource Line}" />
+                        <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"
+                                   Foreground="{StaticResource Ink2}" />
+                        <Ellipse Visibility="{Binding AvatarPath, Converter={StaticResource NullToVis}}">
+                            <Ellipse.Fill>
+                                <ImageBrush ImageSource="{Binding AvatarPath, Converter={StaticResource PathToImage}}" Stretch="UniformToFill" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Site}" FontSize="13" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Username}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource Ink3}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Bio}" FontSize="12" Foreground="{StaticResource Ink2}" TextTrimming="CharacterEllipsis" MaxHeight="34"
+                                   TextWrapping="Wrap" Visibility="{Binding Bio, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Text="{Binding LinksText}" FontSize="11" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding ConfidenceText}" FontSize="12" Foreground="{StaticResource Ink2}" />
+                    <Button Grid.Column="4" Style="{StaticResource IconButton}" ToolTip="Abrir perfil" VerticalAlignment="Top"
+                            Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding ProfileUrl}">
+                        <ui:SymbolIcon Symbol="Open24" FontSize="15" />
+                    </Button>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Bg" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bg" Property="Background" Value="{StaticResource Subtle}" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="40,4,40,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Cabeçalho -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <Button Style="{StaticResource LinkButton}" Content="Investigações" Command="{Binding BackCommand}"
+                        HorizontalAlignment="Left" Margin="0,0,0,6" IsEnabled="{Binding IsRunning, Converter={x:Static views:Inverse.Instance}}" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButton}" Content="Relatório" Margin="0,0,8,0" Click="Menu_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Relatório HTML" Command="{Binding ExportCommand}" CommandParameter="html" />
+                            <MenuItem Header="Dados em JSON" Command="{Binding ExportCommand}" CommandParameter="json" />
+                            <MenuItem Header="Planilha CSV" Command="{Binding ExportCommand}" CommandParameter="csv" />
+                            <MenuItem Header="Grafo (GraphML)" Command="{Binding ExportCommand}" CommandParameter="graphml" />
+                            <Separator />
+                            <MenuItem Header="Abrir pasta de evidências" Command="{Binding OpenEvidenceFolderCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Content="Parar" MinWidth="88" Margin="0,0,8,0" Command="{Binding StopCommand}"
+                        Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+                <Button Style="{StaticResource PrimaryButton}" Content="Verificar" MinWidth="110" Command="{Binding StartCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Números e progresso -->
+        <StackPanel Grid.Row="1" Margin="0,32,0,0">
+            <UniformGrid Columns="4">
+                <StackPanel>
+                    <TextBlock Text="Contas encontradas" Style="{StaticResource MetricLabel}" />
+                    <TextBlock Text="{Binding FoundCount}" Style="{StaticResource MetricValue}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Inconclusivas" Style="{StaticResource MetricLabel}" />
+                    <TextBlock Text="{Binding InconclusiveCount}" Style="{StaticResource MetricValue}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Não encontradas" Style="{StaticResource MetricLabel}" />
+                    <TextBlock Text="{Binding NotFoundCount}" Style="{StaticResource MetricValue}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Erros" Style="{StaticResource MetricLabel}" />
+                    <TextBlock Text="{Binding ErrorCount}" Style="{StaticResource MetricValue}" />
+                </StackPanel>
+            </UniformGrid>
+            <Grid Margin="0,24,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar Style="{StaticResource SlimProgress}" Value="{Binding Progress, Mode=OneWay}" Maximum="100" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding ProgressText}" Margin="16,0,0,0" FontSize="12" Foreground="{StaticResource Ink2}" />
+            </Grid>
+        </StackPanel>
+
+        <!-- Entrada | resultados -->
+        <Border Grid.Row="2" Margin="0,32,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="272" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Margin="0,0,28,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,24,0,16" IsEnabled="{Binding IsRunning, Converter={x:Static views:Inverse.Instance}}">
+                            <TextBlock Text="Usernames" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource FieldMulti}" FontFamily="{StaticResource MonoFont}"
+                                     AutomationProperties.Name="Usernames" Text="{Binding Usernames, UpdateSourceTrigger=PropertyChanged, Delay=250}" Tag="Um por linha ou separados por vírgula" />
+
+                            <TextBlock Text="Variações" Style="{StaticResource FieldLabel}" Margin="0,20,0,8" />
+                            <UniformGrid Columns="2">
+                                <ToggleButton Style="{StaticResource Chip}" Content="Separadores" IsChecked="{Binding Separators}" Margin="0,0,6,0"
+                                              FontFamily="{StaticResource TextFont}" FontSize="12"
+                                              ToolTip="joao.silva, joao_silva, joao-silva e joaosilva" />
+                                <ToggleButton Style="{StaticResource Chip}" Content="Leet" IsChecked="{Binding Leet}"
+                                              FontFamily="{StaticResource TextFont}" FontSize="12"
+                                              ToolTip="Troca letras por números: a→4, e→3, i→1, o→0, s→5" />
+                            </UniformGrid>
+                            <TextBlock Text="Sufixos" Style="{StaticResource FieldLabel}" Margin="0,16,0,6" />
+                            <TextBox Style="{StaticResource Field}" AutomationProperties.Name="Sufixos" Text="{Binding Suffixes, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                     Tag="Ex.: 1, 01, 2000" FontFamily="{StaticResource MonoFont}" />
+
+                            <TextBlock Text="Sites" Style="{StaticResource FieldLabel}" Margin="0,20,0,6" />
+                            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedIndex="{Binding CategoryIndex}" Height="34" Padding="10,0"
+                                      VerticalContentAlignment="Center" />
+
+                            <TextBlock Text="Autorização" Style="{StaticResource FieldLabel}" Margin="0,24,0,4" />
+                            <TextBlock Text="{Binding Authorization}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Ink2}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="1" Text="{Binding PreviewText}" FontSize="12" Foreground="{StaticResource Ink2}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                </Grid>
+
+                <Border Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="28,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Margin="0,24,0,0" HorizontalAlignment="Left" CornerRadius="6" Padding="2" Background="{StaticResource Subtle}">
+                            <UniformGrid Columns="5" Width="540">
+                                <RadioButton Style="{StaticResource Segment}" Content="Achados" GroupName="CaseTabs"
+                                             IsChecked="{Binding TabIndex, Converter={StaticResource IndexToBool}, ConverterParameter=0}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Identidades" GroupName="CaseTabs"
+                                             IsChecked="{Binding TabIndex, Converter={StaticResource IndexToBool}, ConverterParameter=1}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Grafo" GroupName="CaseTabs"
+                                             IsChecked="{Binding TabIndex, Converter={StaticResource IndexToBool}, ConverterParameter=2}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Pivôs" GroupName="CaseTabs"
+                                             IsChecked="{Binding TabIndex, Converter={StaticResource IndexToBool}, ConverterParameter=3}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Auditoria" GroupName="CaseTabs"
+                                             IsChecked="{Binding TabIndex, Converter={StaticResource IndexToBool}, ConverterParameter=4}" />
+                            </UniformGrid>
+                        </Border>
+
+                        <!-- Achados -->
+                        <Grid Grid.Row="1" Visibility="{Binding TabIndex, Converter={StaticResource IndexToVis}, ConverterParameter=0}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Margin="0,16,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="300" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid>
+                                    <TextBox Style="{StaticResource Field}" Tag="Buscar site ou username" Padding="32,0,10,0"
+                                             AutomationProperties.Name="Buscar site ou username" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+                                    <ui:SymbolIcon Symbol="Search24" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
+                                                   Foreground="{StaticResource Ink3}" IsHitTestVisible="False" />
+                                </Grid>
+                                <ComboBox Grid.Column="1" Margin="8,0,0,0" MinWidth="150" Height="34" Padding="10,0" VerticalContentAlignment="Center"
+                                          ItemsSource="{Binding StatusFilterOptions}" SelectedIndex="{Binding StatusFilterIndex}" />
+                            </Grid>
+
+                            <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,0" Height="32">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="100" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Site" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="1" Text="Username" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="2" Text="Status" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="3" Text="Identidade" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="4" Text="SHA-256" Style="{StaticResource ColumnHeader}" />
+                                </Grid>
+                            </Border>
+
+                            <ListBox Grid.Row="2" ItemsSource="{Binding Findings}" ItemContainerStyle="{StaticResource ResultRow}"
+                                     Background="Transparent" BorderThickness="0" Padding="0,6,0,0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                     VirtualizingPanel.ScrollUnit="Pixel">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Background="Transparent">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="100" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.InputBindings>
+                                                <MouseBinding Gesture="LeftDoubleClick"
+                                                              Command="{Binding DataContext.OpenProfileCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                              CommandParameter="{Binding}" />
+                                            </Grid.InputBindings>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Site}" FontSize="14" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{StaticResource Ink3}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Username}" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                                           Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="11" Foreground="{StaticResource Ink3}" TextTrimming="CharacterEllipsis"
+                                                           Visibility="{Binding DisplayName, Converter={StaticResource NullToVis}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent"
+                                                        ToolTip="{Binding HttpText}" ToolTipService.InitialShowDelay="300">
+                                                <Ellipse Style="{StaticResource StatusDot}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding StatusText}" FontSize="13" Foreground="{StaticResource Ink2}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                                                        Visibility="{Binding IdentityText, Converter={StaticResource NullToVis}}">
+                                                <Ellipse Width="7" Height="7" Fill="{Binding IdentityColor}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding IdentityText}" FontSize="12" Foreground="{StaticResource Ink2}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="4" Text="{Binding ShaShort}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                       Foreground="{StaticResource Ink3}" VerticalAlignment="Center" ToolTip="{Binding Sha256}" />
+                                            <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" Style="{StaticResource RowActions}">
+                                                <Button Style="{StaticResource IconButton}" ToolTip="Abrir perfil"
+                                                        Command="{Binding DataContext.OpenProfileCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Open24" FontSize="15" />
+                                                </Button>
+                                                <Button Style="{StaticResource IconButton}" ToolTip="Copiar link" Margin="2,0"
+                                                        Command="{Binding DataContext.CopyUrlCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Copy24" FontSize="15" />
+                                                </Button>
+                                                <Button Style="{StaticResource IconButton}" ToolTip="Mostrar arquivo de evidência"
+                                                        Command="{Binding DataContext.OpenEvidenceCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Document24" FontSize="15" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Grid.Row="2" Text="Nada aqui ainda. Informe os usernames e clique em Verificar." HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" Margin="0,0,0,40" FontSize="13" Foreground="{StaticResource Ink3}"
+                                       Visibility="{Binding Findings.Count, Converter={StaticResource ZeroToVis}}" IsHitTestVisible="False" />
+                        </Grid>
+
+                        <!-- Identidades -->
+                        <Grid Grid.Row="1" Visibility="{Binding TabIndex, Converter={StaticResource IndexToVis}, ConverterParameter=1}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Margin="0,16,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding IdentitySummary}" FontSize="13" Foreground="{StaticResource Ink2}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Margin="0,0,16,0" />
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Analisar perfis" Command="{Binding AnalyzeCommand}"
+                                        ToolTip="Extrai nome, bio, foto e links das contas encontradas e recalcula as identidades" />
+                            </Grid>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="0,0,8,16">
+                                    <ItemsControl ItemsSource="{Binding Identities}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,12,0,12">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="9" Height="9" Fill="{Binding Color}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource Ink2}" Margin="19,4,0,8" TextWrapping="Wrap" />
+                                                    <ItemsControl ItemsSource="{Binding Members}" ItemTemplate="{StaticResource MemberRow}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding UnlinkedSummary}" FontSize="12" Foreground="{StaticResource Ink2}" TextWrapping="Wrap" Margin="0,16,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Unlinked}" ItemTemplate="{StaticResource MemberRow}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- Grafo -->
+                        <Grid Grid.Row="1" Margin="0,16,0,0" Visibility="{Binding TabIndex, Converter={StaticResource IndexToVis}, ConverterParameter=2}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border x:Name="GraphFrame" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" ClipToBounds="True"
+                                    Background="{StaticResource Canvas}" MouseWheel="Graph_MouseWheel" MouseLeftButtonDown="Graph_MouseDown"
+                                    MouseMove="Graph_MouseMove" MouseLeftButtonUp="Graph_MouseUp">
+                                <Viewbox x:Name="GraphView" Stretch="Uniform" Margin="8" RenderTransformOrigin="0.5,0.5">
+                                    <Viewbox.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="GraphScale" />
+                                            <TranslateTransform x:Name="GraphPan" />
+                                        </TransformGroup>
+                                    </Viewbox.RenderTransform>
+                                    <Grid Width="1000" Height="640">
+                                        <ItemsControl ItemsSource="{Binding GraphEdges}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Line X1="{Binding X1}" Y1="{Binding Y1}" X2="{Binding X2}" Y2="{Binding Y2}" StrokeThickness="1.6"
+                                                          ToolTip="{Binding Label}">
+                                                        <Line.Style>
+                                                            <Style TargetType="Line">
+                                                                <Setter Property="Stroke" Value="{StaticResource LineStrong}" />
+                                                                <Setter Property="StrokeDashArray" Value="4 3" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Direct}" Value="True">
+                                                                        <Setter Property="Stroke" Value="{StaticResource Ink}" />
+                                                                        <Setter Property="StrokeDashArray" Value="{x:Null}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Line.Style>
+                                                    </Line>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding GraphNodes}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemContainerStyle>
+                                                <Style TargetType="ContentPresenter">
+                                                    <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                                    <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                                                </Style>
+                                            </ItemsControl.ItemContainerStyle>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Canvas ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                        <Canvas.InputBindings>
+                                                            <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding Url}"
+                                                                          Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                        </Canvas.InputBindings>
+                                                        <Ellipse Width="22" Height="22" Fill="{Binding Fill}" Stroke="White" StrokeThickness="2.5"
+                                                                 Visibility="{Binding IsAccount, Converter={StaticResource BoolToVis}}" Cursor="Hand" />
+                                                        <Rectangle Width="16" Height="16" RadiusX="3" RadiusY="3" Fill="White" Stroke="{StaticResource Ink2}"
+                                                                   StrokeThickness="1.5" Visibility="{Binding IsAccount, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                                        <TextBlock Text="{Binding ShortLabel}" FontSize="15" Canvas.Top="26" Width="240" Canvas.Left="-109"
+                                                                   TextAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{StaticResource Ink2}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsAccount}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Canvas>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Text="Nenhuma conta com sinais em comum ainda. Analise os perfis na aba Identidades."
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Ink3}"
+                                       IsHitTestVisible="False" Visibility="{Binding HasGraph, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                            <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontSize="12" Foreground="{StaticResource Ink3}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"
+                                           Text="Círculos são contas, na cor da identidade. Quadrados são nome, foto ou link em comum. Linha cheia: um perfil aponta para o outro. Tracejada: atributo ou bio em comum. Role para ampliar, arraste para mover." />
+                                <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="Centralizar" VerticalAlignment="Center" Click="GraphReset_Click" />
+                            </Grid>
+                        </Grid>
+
+                        <!-- Pivôs -->
+                        <Grid Grid.Row="1" Margin="0,20,0,0" DataContext="{Binding Pivots}"
+                              Visibility="{Binding DataContext.TabIndex, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource IndexToVis}, ConverterParameter=3}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="280" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Lista de pivôs -->
+                            <Grid Margin="0,0,20,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Style="{StaticResource Field}" Tag="E-mail, domínio, user"
+                                             AutomationProperties.Name="Novo pivô"
+                                             Text="{Binding NewPivot, UpdateSourceTrigger=PropertyChanged}">
+                                        <TextBox.InputBindings>
+                                            <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+                                        </TextBox.InputBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Adicionar"
+                                            Command="{Binding AddCommand}" />
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="{Binding FormError}" FontSize="12" Foreground="#D92D20" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding FormError, Converter={StaticResource NullToVis}}" />
+                                <ListBox Grid.Row="2" Margin="0,12,0,0" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="Pivôs do caso">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource ResultRow}" />
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
+                                                           Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                    <TextBlock Text="{Binding KindText}" FontSize="11.5" Foreground="{StaticResource Ink2}" />
+                                                    <TextBlock Text="   " FontSize="11.5" />
+                                                    <TextBlock Text="{Binding StateText}" FontSize="11.5">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource Ink3}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Investigated}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#12B76A" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Grid.Row="2" Margin="0,24,0,0" FontSize="12.5" Foreground="{StaticResource Ink2}" TextWrapping="Wrap"
+                                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
+                                           Text="Nenhum pivô ainda. Analise os perfis para receber sugestões de e-mails e domínios, ou adicione um acima." />
+                                <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Sugerir a partir dos perfis" HorizontalAlignment="Stretch"
+                                            Command="{Binding SuggestCommand}"
+                                            ToolTip="Procura e-mails, domínios próprios e perfis em outras redes nos dados já extraídos" />
+                                    <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource Ink2}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Resultado do pivô selecionado -->
+                            <Border Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="24,0,0,0"
+                                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                                <Grid DataContext="{Binding Selected}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding Value}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Ink}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding SourceText}" FontSize="12" Foreground="{StaticResource Ink2}" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button Style="{StaticResource PrimaryButton}" Content="Verificar nos sites"
+                                                    Command="{Binding DataContext.Pivots.UseUsernameCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Visibility="{Binding DataContext.Pivots.CanUseUsername, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+                                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding ActionText}"
+                                                    Command="{Binding DataContext.Pivots.InvestigateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Visibility="{Binding DataContext.Pivots.CanUseUsername, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel Margin="0,0,8,16">
+                                            <TextBlock Text="{Binding DataContext.Pivots.ScopeReminder, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       FontSize="12" Foreground="{StaticResource Ink2}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                            <TextBlock Text="{Binding EmptyText}" FontSize="12.5" Foreground="{StaticResource Ink2}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                       Visibility="{Binding Investigated, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                            <ItemsControl ItemsSource="{Binding Sections}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,16,0,0">
+                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,0,0,6" />
+                                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="14" />
+                                                                                    <ColumnDefinition Width="170" />
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <Ellipse Width="7" Height="7" Fill="{Binding ToneColor}" VerticalAlignment="Top" Margin="0,5,0,0"
+                                                                                         HorizontalAlignment="Left" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12.5" Foreground="{StaticResource Ink2}"
+                                                                                           TextWrapping="Wrap" Margin="0,0,12,0" />
+                                                                                <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="12.5" Foreground="{StaticResource Ink}"
+                                                                                           TextWrapping="Wrap">
+                                                                                    <TextBlock.Style>
+                                                                                        <Style TargetType="TextBlock">
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding HasUrl}" Value="True">
+                                                                                                    <Setter Property="Cursor" Value="Hand" />
+                                                                                                    <Setter Property="ToolTip" Value="{Binding Url}" />
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBlock.Style>
+                                                                                    <TextBlock.InputBindings>
+                                                                                        <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding Url}"
+                                                                                                      Command="{Binding DataContext.Pivots.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                                                    </TextBlock.InputBindings>
+                                                                                </TextBlock>
+                                                                            </Grid>
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{StaticResource Ink2}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                                       Visibility="{Binding Note, Converter={StaticResource NullToVis}}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding SourcesText}" FontSize="11.5" Foreground="{StaticResource Ink3}" TextWrapping="Wrap" Margin="0,20,0,0" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- Auditoria -->
+                        <Grid Grid.Row="1" Visibility="{Binding TabIndex, Converter={StaticResource IndexToVis}, ConverterParameter=4}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,16">
+                                <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#12B76A" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ChainValid}" Value="False">
+                                                    <Setter Property="Fill" Value="#F04438" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding ChainText}" FontSize="13" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,0" Height="32">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Data (UTC)" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="1" Text="Ação" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="2" Text="Detalhes" Style="{StaticResource ColumnHeader}" />
+                                    <TextBlock Grid.Column="3" Text="Hash" Style="{StaticResource ColumnHeader}" />
+                                </Grid>
+                            </Border>
+                            <ListBox Grid.Row="2" ItemsSource="{Binding Audit}" Background="Transparent" BorderThickness="0" Padding="0,6,0,0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource ResultRow}" />
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding AtUtc, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" FontSize="12" Foreground="{StaticResource Ink2}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Action}" FontSize="12" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Details}" FontSize="12" Foreground="{StaticResource Ink2}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Hash}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                       Foreground="{StaticResource Ink3}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Hash}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

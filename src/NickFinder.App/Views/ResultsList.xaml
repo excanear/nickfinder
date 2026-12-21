@@ -1,0 +1,149 @@
+<UserControl x:Class="NickFinder.App.Views.ResultsList"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <!-- Tabela de nicks reaproveitada pelos módulos e pelos favoritos. DataContext: ResultsViewModelBase. -->
+    <UserControl.Resources>
+        <Style x:Key="ColumnHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Ink3}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Ações aparecem só na linha sob o mouse -->
+        <Style x:Key="RowActions" TargetType="StackPanel">
+            <Setter Property="Opacity" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Barra de ferramentas -->
+        <Grid Margin="0,24,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="300" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <TextBox Style="{StaticResource Field}" Tag="Buscar" Padding="32,0,10,0"
+                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+                <ui:SymbolIcon Symbol="Search24" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
+                               Foreground="{StaticResource Ink3}" IsHitTestVisible="False" />
+            </Grid>
+            <ComboBox Grid.Column="1" Margin="8,0,0,0" MinWidth="130" Height="34" Padding="10,0" VerticalContentAlignment="Center"
+                      x:Name="FilterBox" ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" />
+            <TextBlock Grid.Column="3" Text="{Binding ResultsInfo}" FontSize="12" Foreground="{StaticResource Ink3}"
+                       VerticalAlignment="Center" Margin="0,0,16,0" />
+            <Button Grid.Column="4" Style="{StaticResource SecondaryButton}" Content="Exportar" Click="Export_Click">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copiar todos" Command="{Binding CopyAllCommand}" />
+                        <Separator />
+                        <MenuItem Header="Texto (.txt)" Command="{Binding ExportCommand}" CommandParameter="txt" />
+                        <MenuItem Header="Planilha (.csv)" Command="{Binding ExportCommand}" CommandParameter="csv" />
+                        <MenuItem Header="JSON (.json)" Command="{Binding ExportCommand}" CommandParameter="json" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+        </Grid>
+
+        <!-- Cabeçalho da tabela -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,0" Height="32">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="128" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Nick" Style="{StaticResource ColumnHeader}" />
+                <TextBlock Grid.Column="1" Text="Status" Style="{StaticResource ColumnHeader}" />
+                <TextBlock Grid.Column="2" Text="Verificado" Style="{StaticResource ColumnHeader}" />
+            </Grid>
+        </Border>
+
+        <ListBox Grid.Row="2" ItemsSource="{Binding Results}" ItemContainerStyle="{StaticResource ResultRow}"
+                 Background="Transparent" BorderThickness="0" Padding="0,6,0,0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                 VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.InputBindings>
+                            <MouseBinding Gesture="LeftDoubleClick"
+                                          Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                          CommandParameter="{Binding}" />
+                        </Grid.InputBindings>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="15"
+                                       Foreground="{StaticResource Ink}" />
+                            <ui:SymbolIcon Symbol="Star24" Filled="True" FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Ink3}"
+                                           Visibility="{Binding Favorite, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Style="{StaticResource StatusDot}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding StatusText}" FontSize="13" Foreground="{StaticResource Ink2}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CheckedText}" FontSize="13" Foreground="{StaticResource Ink3}" />
+                            <ui:ProgressRing IsIndeterminate="True" Width="12" Height="12" Margin="8,0,0,0"
+                                             Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" Style="{StaticResource RowActions}">
+                            <Button Style="{StaticResource IconButton}" ToolTip="Verificar de novo"
+                                    Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}">
+                                <ui:SymbolIcon Symbol="ArrowSync24" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" ToolTip="Abrir no NameMC" Margin="2,0"
+                                    Command="{Binding DataContext.OpenNameMcCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}">
+                                <ui:SymbolIcon Symbol="Open24" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" ToolTip="Copiar" Margin="0,0,2,0"
+                                    Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}">
+                                <ui:SymbolIcon Symbol="Copy24" FontSize="15" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" ToolTip="Favoritar"
+                                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}">
+                                <ui:SymbolIcon Symbol="Star24" FontSize="15" Filled="{Binding Favorite}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Tabela vazia -->
+        <TextBlock Grid.Row="2" x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40"
+                   MaxWidth="300" TextAlignment="Center" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Ink3}"
+                   Text="Nenhum nick ainda. Clique em Iniciar busca."
+                   Visibility="{Binding Results.Count, Converter={StaticResource ZeroToVis}}" IsHitTestVisible="False" />
+    </Grid>
+</UserControl>

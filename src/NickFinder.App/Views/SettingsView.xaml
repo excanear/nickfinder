@@ -1,0 +1,287 @@
+<UserControl x:Class="NickFinder.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:NickFinder.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="RowTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+        <Style x:Key="RowHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource Ink3}" />
+        </Style>
+        <Style x:Key="Row" TargetType="Border">
+            <Setter Property="Padding" Value="0,18" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40,4,40,40" MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Text="Configurações" Style="{StaticResource PageTitle}" />
+
+            <!-- Conta -->
+            <TextBlock Text="Conta" Style="{StaticResource SectionTitle}" Margin="0,40,0,4" />
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Account.DisplayName}" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="{Binding Account.Detail}" Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Desconectar" VerticalAlignment="Center"
+                            Command="{Binding SignOutCommand}"
+                            Visibility="{Binding Account.IsSignedIn, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+            </Border>
+
+            <StackPanel Visibility="{Binding Account.IsSignedIn, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                <Border Style="{StaticResource Row}">
+                    <StackPanel>
+                        <TextBlock Text="Conta Microsoft" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Confirma se cada nick livre pode mesmo ser usado. Precisa do Client ID de um app no Azure."
+                                   Style="{StaticResource RowHint}" />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Style="{StaticResource Field}" Tag="Client ID"
+                                     Text="{Binding AzureClientId, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                     FontFamily="{StaticResource MonoFont}" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Ajuda"
+                                    Command="{Binding OpenAzureGuideCommand}" />
+                            <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" Content="Entrar"
+                                    Command="{Binding SignInMicrosoftCommand}" />
+                        </Grid>
+
+                        <Grid Margin="0,16,0,0" Visibility="{Binding IsWaitingForCode, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Digite o código na página que abriu no navegador" Style="{StaticResource RowHint}" Margin="0" />
+                                <TextBlock Text="{Binding UserCode}" FontFamily="{StaticResource MonoFont}" FontSize="22"
+                                           Margin="0,4,0,0" Foreground="{StaticResource Ink}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButton}" Content="Copiar" Command="{Binding CopyCodeCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Abrir página" Command="{Binding OpenVerificationCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Cancelar" Command="{Binding CancelSignInCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Row}">
+                    <StackPanel>
+                        <TextBlock Text="Token do Minecraft" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Alternativa ao login. Vale cerca de 24 horas e fica criptografado neste computador."
+                                   Style="{StaticResource RowHint}" />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:PasswordBox Password="{Binding ManualToken, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                            PlaceholderText="Token de acesso" Height="34" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Usar token"
+                                    Command="{Binding SignInWithTokenCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <TextBlock Text="{Binding AccountError}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"
+                       Foreground="{StaticResource TakenBrush}"
+                       Visibility="{Binding AccountError, Converter={StaticResource NullToVis}}" />
+
+            <!-- Verificação -->
+            <TextBlock Text="Verificação" Style="{StaticResource SectionTitle}" Margin="0,40,0,4" />
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Consultas por minuto" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="10 nomes por consulta. A Mojang aceita cerca de 60 por minuto." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:NumberBox Grid.Column="1" Value="{Binding RequestsPerMinute, Mode=TwoWay}" Minimum="1" Maximum="600"
+                                  SmallChange="5" LargeChange="30" MaxDecimalPlaces="0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Confirmações por minuto" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Só com a conta conectada." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:NumberBox Grid.Column="1" Value="{Binding AuthRequestsPerMinute, Mode=TwoWay}" Minimum="1" Maximum="600"
+                                  SmallChange="5" LargeChange="20" MaxDecimalPlaces="0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Pular nicks verificados há menos de (horas)" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Use 0 para verificar sempre." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:NumberBox Grid.Column="1" Value="{Binding CacheHours, Mode=TwoWay}" Minimum="0" Maximum="8760"
+                                  SmallChange="1" LargeChange="24" MaxDecimalPlaces="0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <TextBlock Text="Confirmar nicks livres com a conta" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding VerifyWithAccount}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <TextBlock Text="Avisar quando uma busca terminar" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding NotifyOnComplete}" />
+                </Grid>
+            </Border>
+
+            <!-- Investigações -->
+            <TextBlock Text="Investigações" Style="{StaticResource SectionTitle}" Margin="0,40,0,4" />
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Catálogo de sites" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="{Binding CatalogText}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Atualizar catálogo" VerticalAlignment="Center"
+                            Command="{Binding UpdateCatalogCommand}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Consultas por minuto em cada site" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Mantenha baixo para não sobrecarregar os sites." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:NumberBox Grid.Column="1" Value="{Binding PerSiteRequestsPerMinute, Mode=TwoWay}" Minimum="1" Maximum="600"
+                                  SmallChange="5" LargeChange="30" MaxDecimalPlaces="0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Verificações simultâneas" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Quantos sites são consultados ao mesmo tempo." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:NumberBox Grid.Column="1" Value="{Binding MaxParallelChecks, Mode=TwoWay}" Minimum="1" Maximum="64"
+                                  SmallChange="1" LargeChange="8" MaxDecimalPlaces="0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <StackPanel Margin="0,0,80,0">
+                        <TextBlock Text="Salvar a resposta de cada site como evidência" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Contas encontradas e inconclusivas, com o SHA-256 no nome do arquivo." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding KeepEvidence}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <StackPanel Margin="0,0,80,0">
+                        <TextBlock Text="Incluir sites adultos" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="Vale para casos abertos depois da mudança." Style="{StaticResource RowHint}" />
+                    </StackPanel>
+                    <ui:ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding IncludeNsfwSites}" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Row}">
+                <StackPanel>
+                    <TextBlock Text="Chave da API do Have I Been Pwned" Style="{StaticResource RowTitle}" />
+                    <TextBlock Text="{Binding HibpKeyText}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource Field}" Tag="Cole a chave aqui" FontFamily="{StaticResource MonoFont}"
+                                 AutomationProperties.Name="Chave da API do Have I Been Pwned"
+                                 Text="{Binding HibpKeyInput, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Obter chave"
+                                Command="{Binding OpenHibpSiteCommand}" />
+                        <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Remover"
+                                Command="{Binding RemoveHibpKeyCommand}" Visibility="{Binding HasHibpKey, Converter={StaticResource BoolToVis}}" />
+                        <Button Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" Content="Salvar chave"
+                                Command="{Binding SaveHibpKeyCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Dados -->
+            <TextBlock Text="Dados" Style="{StaticResource SectionTitle}" Margin="0,40,0,4" />
+            <Border Style="{StaticResource Row}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Histórico e favoritos" Style="{StaticResource RowTitle}" />
+                        <TextBlock Text="{Binding DataFolder}" Style="{StaticResource RowHint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Abrir pasta" VerticalAlignment="Center"
+                            Command="{Binding OpenDataFolderCommand}" />
+                    <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Content="Apagar histórico"
+                            VerticalAlignment="Center" Command="{Binding ClearCacheCommand}" />
+                </Grid>
+            </Border>
+
+            <TextBlock Text="NickFinder 1.3. Não é afiliado à Mojang nem à Microsoft. Regras de detecção de sites: WhatsMyName, de Micah Hoffman (CC BY-SA 4.0)." FontSize="12" Margin="0,32,0,0"
+                       Foreground="{StaticResource Ink3}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
