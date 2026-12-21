@@ -103,6 +103,21 @@ public class CorrelationTests
     }
 
     [Fact]
+    public void Graph_node_ids_never_collide_with_accounts()
+    {
+        // Foto em comum entre as contas 0 e 1: o nó da foto não pode reusar o id de uma conta.
+        const ulong photo = 0x0F0F_3C3C_5A5A_A5A5;
+        var nodes = new[]
+        {
+            Node(0, "Alpha", new ProfileMetadata("Ana", null, null, null, []), photo),
+            Node(1, "Beta", new ProfileMetadata("Bia", null, null, null, []), photo),
+        };
+        var graph = CaseGraph.Build(nodes, Correlator.Correlate(nodes));
+        Assert.Contains(graph.Nodes, n => n.Kind == GraphNodeKind.Avatar);
+        Assert.Equal(graph.Nodes.Count, graph.Nodes.Select(n => n.Id).Distinct().Count());
+    }
+
+    [Fact]
     public void Graph_has_attribute_nodes_and_exports_graphml()
     {
         var nodes = new[]

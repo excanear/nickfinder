@@ -99,7 +99,8 @@ public sealed class CaseGraph
         var index = 0;
         foreach (var group in parent.Keys.GroupBy(Find).Select(g => g.ToList()))
         {
-            var id = $"{nodeKind.ToString().ToLowerInvariant()[0]}:{index++}";
+            // Prefixos distintos do de conta ("a:"): "n:" nome, "f:" foto.
+            var id = $"{(nodeKind == GraphNodeKind.Avatar ? "f" : "n")}:{index++}";
             nodes.Add(new GraphNode(id, nodeKind, label(group), null, null));
             foreach (var account in group) edges.Add(new GraphEdge(Account(account), id, edgeLabel));
         }
